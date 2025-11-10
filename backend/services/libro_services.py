@@ -1,26 +1,75 @@
-from backend.data.datos import biblioteca
+# backend/services/libro_services.py
+import json
+import os
+from backend.data.datos import biblioteca as biblioteca_inicial
+
+# Usamos la ruta del archivo datos.py para construir la ruta del JSON
+# os.path.abspath(__file__) -> ruta absoluta de este archivo
+# os.path.dirname(os.path.abspath(__file__)) -> directorio de 'services'
+# '..' -> directorio de 'backend'
+# 'data' -> directorio de 'data'
+JSON_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'data')
+JSON_FILE = os.path.join(JSON_DIR, 'libros.json')
 
 
-# creamos una funcion que nos retorne la lista "biblioteca"
+# --- Funciones de I/O para Persistencia ---
+
+def _cargar_datos():
+    """
+    Carga los datos de los libros desde el archivo JSON.
+    Si el archivo no existe o está corrupto, lo inicializa.
+    """
+    # 1. Asegurarse de que el directorio 'data' exista
+    if not os.path.exists(JSON_DIR):
+        os.makedirs(JSON_DIR)
+
+    if not os.path.exists(JSON_FILE):
+        # 2. Si el archivo no existe, lo inicializa y guarda
+        _guardar_datos(biblioteca_inicial)
+        return biblioteca_inicial
+        
+    try:
+        # 3. Intentar cargar el JSON
+        with open(JSON_FILE, 'r', encoding='utf-8') as f:
+            # Si el archivo está vacío (por ejemplo, 0 bytes), json.load fallará
+            file_content = f.read()
+            if not file_content:
+                raise json.JSONDecodeError("Archivo JSON vacío", JSON_FILE, 0)
+            
+            return json.loads(file_content)
+            
+    except (json.JSONDecodeError, FileNotFoundError, Exception) as e:
+        # En caso de error (JSON corrupto o archivo no encontrado por alguna razón)
+        print(f"Error al cargar libros.json. Inicializando con datos por defecto. Error: {e}")
+        _guardar_datos(biblioteca_inicial)
+        return biblioteca_inicial
+
+def _guardar_datos(datos):
+    """Guarda la lista de libros en el archivo JSON."""
+    try:
+        with open(JSON_FILE, 'w', encoding='utf-8') as f:
+            # Usamos indent=4 para que el archivo JSON sea legible
+            json.dump(datos, f, indent=4, ensure_ascii=False)
+    except Exception as e:
+        print(f"ERROR: No se pudo escribir en libros.json. Verifique los permisos. Error: {e}")
+
+# --- Funciones de Servicio Actualizadas ---
+
 def obtener_libros():
-    return biblioteca
+    return _cargar_datos()
 
-# creamos una funcion que nos permita buscar libros dentro de la lista 
-# le especificamos a la funciona que va a buscar el libro con un dato de tipo INT
-# creamos un for para iterar dentro de la lista y que asi nos permite buscar por ese "Id"
-# finalmente con el if comparar los valores 
 def buscar_libro( id : int ):
+    biblioteca = _cargar_datos() 
+    # ... (el resto del código de buscar_libro es el mismo)
     for libro in biblioteca:
-        # usamos esto ya que i representa cada libro dentro del la lista por lo siguiente usamos [] para acceder a un valor dentro de un diccionario
-        # en este caso al valor que queremos acceder es al "id" para finalmente decir que si este valor es igual (==) al que estamos buscando nos lo retorne
         if libro["id"] == id:
             return libro
-    # dejamos este mensaje "else" por fuera del for para que nos permita iterar sobre todos los libros
     return {"mensaje" : "No se encontro el libro"}
 
-# NUEVO: Función para crear un libro
 def crear_libro(libro_data):
-    # Generar nuevo ID (usando el máximo actual + 1)
+    biblioteca = _cargar_datos() 
+    
+    # Generar nuevo ID
     max_id = max(libro['id'] for libro in biblioteca) if biblioteca else 0
     nuevo_libro = libro_data.model_dump()
     nuevo_libro["id"] = max_id + 1
@@ -28,26 +77,30 @@ def crear_libro(libro_data):
     # Agregar a la lista
     biblioteca.append(nuevo_libro)
     
+    _guardar_datos(biblioteca) # ¡Guardar en el archivo!
+    
     return nuevo_libro
 
-# NUEVO: Función para actualizar un libro (actualización parcial)
 def actualizar_libro(id: int, datos_actualizados: dict):
+    biblioteca = _cargar_datos()
+    
     for i, libro in enumerate(biblioteca):
         if libro["id"] == id:
-            # Excluir 'id' de la actualización para evitar cambiarlo
             datos_para_actualizar = {k: v for k, v in datos_actualizados.items() if k != 'id'}
-            
-            # Actualiza el diccionario del libro en la lista
             biblioteca[i].update(datos_para_actualizar)
+            
+            _guardar_datos(biblioteca) # ¡Guardar en el archivo!
             return biblioteca[i]
             
     return None # Libro no encontrado
 
-# NUEVO: Función para eliminar un libro
 def eliminar_libro(id: int):
+    biblioteca = _cargar_datos()
+    
     for i, libro in enumerate(biblioteca):
         if libro["id"] == id:
             del biblioteca[i]
+            _guardar_datos(biblioteca) # ¡Guardar en el archivo!
             return True # Eliminación exitosa
             
     return False # Libro no encontrado
