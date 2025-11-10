@@ -17,3 +17,37 @@ def buscar_libro( id : int ):
             return libro
     # dejamos este mensaje "else" por fuera del for para que nos permita iterar sobre todos los libros
     return {"mensaje" : "No se encontro el libro"}
+
+# NUEVO: Función para crear un libro
+def crear_libro(libro_data):
+    # Generar nuevo ID (usando el máximo actual + 1)
+    max_id = max(libro['id'] for libro in biblioteca) if biblioteca else 0
+    nuevo_libro = libro_data.model_dump()
+    nuevo_libro["id"] = max_id + 1
+    
+    # Agregar a la lista
+    biblioteca.append(nuevo_libro)
+    
+    return nuevo_libro
+
+# NUEVO: Función para actualizar un libro (actualización parcial)
+def actualizar_libro(id: int, datos_actualizados: dict):
+    for i, libro in enumerate(biblioteca):
+        if libro["id"] == id:
+            # Excluir 'id' de la actualización para evitar cambiarlo
+            datos_para_actualizar = {k: v for k, v in datos_actualizados.items() if k != 'id'}
+            
+            # Actualiza el diccionario del libro en la lista
+            biblioteca[i].update(datos_para_actualizar)
+            return biblioteca[i]
+            
+    return None # Libro no encontrado
+
+# NUEVO: Función para eliminar un libro
+def eliminar_libro(id: int):
+    for i, libro in enumerate(biblioteca):
+        if libro["id"] == id:
+            del biblioteca[i]
+            return True # Eliminación exitosa
+            
+    return False # Libro no encontrado
