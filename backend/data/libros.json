@@ -16,14 +16,6 @@
         "disponible": true
     },
     {
-        "id": 3,
-        "titulo": "1984",
-        "autor": "George Orwell",
-        "anio": 1949,
-        "genero": "Distopía",
-        "disponible": false
-    },
-    {
         "id": 4,
         "titulo": "El Principito",
         "autor": "Antoine de Saint-Exupéry",

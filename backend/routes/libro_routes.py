@@ -6,7 +6,7 @@ from backend.services import libro_services
 router = APIRouter()
 
 # creamos un endpoint con una funcion la cual "obtiene" la lista de datos utilizando la funcion creada en el modulo servicios
-@router.get("/")
+@router.get("/libros") 
 def get_libros():
     return libro_services.obtener_libros()
 
@@ -16,7 +16,8 @@ def get_libro(id: int):
     libro = libro_services.buscar_libro(id)
     if libro:
         return libro
-    return {"mensaje": "No se encontró el libro"}
+    # En lugar de return {"mensaje"...}, lanza un error 404 real:
+    raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="No se encontró el libro")
 
 
 # NUEVO: Crear un libro (POST)
